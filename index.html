@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>세종러닝팀 회원 정보 등록</title>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    
+    <!-- React -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .slides-container {
+            display: flex;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 100%;
+        }
+
+        .slide {
+            min-width: 100%;
+            padding: 40px 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 500px;
+        }
+
+        .logo {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 24px;
+        }
+
+        h2 {
+            color: #667eea;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 20px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .input-group {
+            width: 100%;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            color: #555;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .helper-text {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-input-label {
+            display: block;
+            padding: 12px 15px;
+            background: #f5f5f5;
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .file-input-label:hover {
+            background: #e8e8e8;
+            border-color: #667eea;
+        }
+
+        .file-preview {
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .file-preview img {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .marathon-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+        }
+
+        .srt-records {
+            width: 100%;
+        }
+
+        .srt-record-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #e0e0e0;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.5s;
+        }
+
+        .quiz-options {
+            display: grid;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .quiz-option {
+            padding: 15px;
+            background: #f5f5f5;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .quiz-option:hover {
+            background: #e8e8e8;
+            border-color: #667eea;
+        }
+
+        .success-screen {
+            text-align: center;
+        }
+
+        .success-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .data-summary {
+            text-align: left;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .data-item {
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .data-item:last-child {
+            border-bottom: none;
+        }
+
+        .data-label {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 12px;
+        }
+
+        .data-value {
+            color: #333;
+            font-size: 14px;
+            margin-top: 2px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .btn-back {
+            flex: 1;
+            background: #6c757d;
+        }
+
+        .btn-next {
+            flex: 2;
+        }
+
+        .add-record-btn {
+            padding: 10px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .remove-record-btn {
+            padding: 5px 10px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: white;
+            margin-top: 20px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script>
+        // Firebase 초기화
+        const firebaseConfig = {
+            apiKey: "AIzaSyCSayoeicOwFeFs-V6Egk8VY4bdPSBdb7E",
+  authDomain: "srt-diary.firebaseapp.com",
+  databaseURL: "https://srt-diary-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "srt-diary",
+  storageBucket: "srt-diary.firebasestorage.app",
+  messagingSenderId: "324150440338",
+  appId: "1:324150440338:web:4fc5d97a002e1e687bd14b",
+  measurementId: "G-0B7TD1VCQX"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const storage = firebase.storage();
+
+        console.log("✅ Firebase 초기화 완료!");
+    </script>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        function App() {
+            const [currentSlide, setCurrentSlide] = useState(0);
+            const [quizAnswered, setQuizAnswered] = useState(false);
+            const [isLoading, setIsLoading] = useState(false);
+            const [loadingMessage, setLoadingMessage] = useState('');
+            const [formData, setFormData] = useState({
+                name: '',
+                birthYear: '',
+                birthday: '',
+                joinYear: '',
+                phone: '',
+                address: '',
+                photo: null,
+                photoFile: null,
+                workplace: '',
+                religion: '',
+                marathon: {
+                    '1k': '',
+                    '3k': '',
+                    '5k': '',
+                    '10k': '',
+                    half: '',
+                    full: ''
+                },
+                srtRecords: [{ year: '', period: '', position: '' }],
+                srtBestFriends: ['', '', '', '', '']
+            });
+
+            const totalSlides = 15;
+
+            const handleQuizAnswer = (answer) => {
+                if (answer === '2018-07-01') {
+                    setQuizAnswered(true);
+                    setCurrentSlide(1);
+                } else {
+                    alert('❌ 틀렸습니다! 다시 생각해보세요.');
+                }
+            };
+
+            const handleInputChange = (field, value) => {
+                setFormData(prev => ({
+                    ...prev,
+                    [field]: value
+                }));
+            };
+
+            const handleMarathonChange = (distance, value) => {
+                setFormData(prev => ({
+                    ...prev,
+                    marathon: {
+                        ...prev.marathon,
+                        [distance]: value
+                    }
+                }));
+            };
+
+            const handleSRTRecordChange = (index, field, value) => {
+                const newRecords = [...formData.srtRecords];
+                newRecords[index][field] = value;
+                setFormData(prev => ({
+                    ...prev,
+                    srtRecords: newRecords
+                }));
+            };
+
+            const addSRTRecord = () => {
+                setFormData(prev => ({
+                    ...prev,
+                    srtRecords: [...prev.srtRecords, { year: '', period: '', position: '' }]
+                }));
+            };
+
+            const removeSRTRecord = (index) => {
+                if (formData.srtRecords.length > 1) {
+                    const newRecords = formData.srtRecords.filter((_, i) => i !== index);
+                    setFormData(prev => ({
+                        ...prev,
+                        srtRecords: newRecords
+                    }));
+                }
+            };
+
+            const handleBestFriendChange = (index, value) => {
+                const newFriends = [...formData.srtBestFriends];
+                newFriends[index] = value;
+                setFormData(prev => ({
+                    ...prev,
+                    srtBestFriends: newFriends
+                }));
+            };
+
+            const handlePhotoChange = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    // 파일 크기 체크 (5MB 제한)
+                    if (file.size > 5 * 1024 * 1024) {
+                        alert('⚠️ 사진 크기는 5MB 이하여야 합니다.');
+                        return;
+                    }
+
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                        setFormData(prev => ({
+                            ...prev,
+                            photo: reader.result,
+                            photoFile: file
+                        }));
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const nextSlide = () => {
+                if (currentSlide < totalSlides - 1) {
+                    setCurrentSlide(currentSlide + 1);
+                }
+            };
+
+            const prevSlide = () => {
+                if (currentSlide > 1) {
+                    setCurrentSlide(currentSlide - 1);
+                }
+            };
+
+            const uploadPhoto = async (file, userId) => {
+                if (!file) return null;
+
+                try {
+                    const timestamp = Date.now();
+                    const fileName = `members/${userId}_${timestamp}.${file.name.split('.').pop()}`;
+                    const storageRef = storage.ref(fileName);
+                    
+                    setLoadingMessage('사진 업로드 중...');
+                    await storageRef.put(file);
+                    const photoURL = await storageRef.getDownloadURL();
+                    
+                    return photoURL;
+                } catch (error) {
+                    console.error('사진 업로드 오류:', error);
+                    throw error;
+                }
+            };
+
+            const handleSubmit = async () => {
+                setIsLoading(true);
+                setLoadingMessage('데이터 저장 중...');
+
+                try {
+                    // 고유 ID 생성
+                    const timestamp = Date.now();
+                    const userId = `${formData.name}_${timestamp}`;
+
+                    // 1. 사진 업로드
+                    let photoURL = null;
+                    if (formData.photoFile) {
+                        photoURL = await uploadPhoto(formData.photoFile, userId);
+                    }
+
+                    // 2. Firestore에 데이터 저장
+                    setLoadingMessage('회원 정보 저장 중...');
+                    
+                    const memberData = {
+                        name: formData.name,
+                        birthYear: formData.birthYear,
+                        birthday: formData.birthday,
+                        joinYear: formData.joinYear,
+                        phone: formData.phone,
+                        address: formData.address,
+                        photoURL: photoURL,
+                        workplace: formData.workplace || '',
+                        religion: formData.religion || '',
+                        marathon: formData.marathon,
+                        srtRecords: formData.srtRecords.filter(r => r.year),
+                        srtBestFriends: formData.srtBestFriends.filter(f => f),
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        userId: userId
+                    };
+
+                    await db.collection('members').add(memberData);
+
+                    setIsLoading(false);
+                    alert('🎉 회원 정보가 성공적으로 저장되었습니다!\n\n세종러닝팀에 오신 것을 환영합니다!');
+                    
+                    // 성공 화면으로 이동
+                    setCurrentSlide(totalSlides - 1);
+
+                } catch (error) {
+                    setIsLoading(false);
+                    console.error('저장 오류:', error);
+                    alert(`❌ 저장 중 오류가 발생했습니다:\n${error.message}\n\n다시 시도해주세요.`);
+                }
+            };
+
+            const progress = ((currentSlide) / (totalSlides - 1)) * 100;
+
+            return (
+                <>
+                    {isLoading && (
+                        <div className="loading-overlay">
+                            <div className="spinner"></div>
+                            <div className="loading-text">{loadingMessage}</div>
+                        </div>
+                    )}
+                    
+                    <div className="container">
+                        <div className="progress-bar">
+                            <div className="progress-fill" style={{ width: `${progress}%` }}></div>
+                        </div>
+                        
+                        <div className="slides-container" style={{ transform: `translateX(-${currentSlide * 100}%)` }}>
+                            
+                            {/* 슬라이드 0: 퀴즈 */}
+                            <div className="slide">
+                                <div className="logo">🏃‍♂️</div>
+                                <h1>세종러닝팀 회원 정보 등록</h1>
+                                <p className="subtitle">환영합니다! 먼저 간단한 퀴즈를 풀어주세요.</p>
+                                <h2>세종러닝팀의 창립기념일은?</h2>
+                                <div className="quiz-options">
+                                    <div className="quiz-option" onClick={() => handleQuizAnswer('2017-07-01')}>
+                                        2017년 7월 1일
+                                    </div>
+                                    <div className="quiz-option" onClick={() => handleQuizAnswer('2018-07-01')}>
+                                        2018년 7월 1일
+                                    </div>
+                                    <div className="quiz-option" onClick={() => handleQuizAnswer('2019-07-01')}>
+                                        2019년 7월 1일
+                                    </div>
+                                    <div className="quiz-option" onClick={() => handleQuizAnswer('2020-07-01')}>
+                                        2020년 7월 1일
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* 슬라이드 1: 이름 */}
+                            <div className="slide">
+                                <h2>이름을 입력해주세요</h2>
+                                <div className="input-group">
+                                    <label>이름 *</label>
+                                    <input 
+                                        type="text" 
+                                        placeholder="홍길동"
+                                        value={formData.name}
+                                        onChange={(e) => handleInputChange('name', e.target.value)}
+                                    />
+                                    <div className="helper-text">본인의 실명을 입력해주세요</div>
+                                </div>
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>이전</button>
+                                    <button className="btn btn-next" onClick={nextSlide} disabled={!formData.name}>다음</button>
+                                </div>
+                            </div>
+
+                            {/* 슬라이드 2: 생년 */}
+                            <div className="slide">
+                                <h2>생년을 입력해주세요</h2>
+                                <div className="input-group">
+                                    <label>생년 *</label>
+                                    <input 
+                                        type="number" 
+                                        placeholder="1990"
+                                        value={formData.birthYear}
+                                        onChange={(e) => handleInputChange('birthYear', e.target.value)}
+                                        min="1900"
+                                        max="2024"
+                                    />
+                                    <div className="helper-text">예: 1990</div>
+                                </div>
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>이전</button>
+                                    <button className="btn btn-next" onClick={nextSlide} disabled={!formData.birthYear}>다음</button>
+                                </div>
+                            </div>
+
+                            {/* 슬라이드 3: 생일 */}
+                            <div className="slide">
+                                <h2>생일을 입력해주세요</h2>
+                                <div className="input-group">
+                                    <label>생일 *</label>
+                                    <input 
+                                        type="date" 
+                                        value={formData.birthday}
+                                        onChange={(e) => handleInputChange('birthday', e.target.value)}
+                                    />
+                                    <div className="helper-text">월과 일을 선택해주세요</div>
+                                </div>
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>이전</button>
+                                    <button className="btn btn-next" onClick={nextSlide} disabled={!formData.birthday}>다음</button>
+                                </div>
+                            </div>
+
+                            {/* 슬라이드 4: 가입년도 */}
+                            <div className="slide">
+                                <h2>가입년도를 입력해주세요</h2>
+                                <div className="input-group">
+                                    <label>가입년도 *</label>
+                                    <input 
+                                        type="number" 
+                                        placeholder="2020"
+                                        value={formData.joinYear}
+                                        onChange={(e) => handleInputChange('joinYear', e.target.value)}
+                                        min="2018"
+                                        max="2025"
+                                    />
+                                    <div className="helper-text">세종러닝팀에 가입한 연도 (예: 2020)</div>
+                                </div>
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>이전</button>
+                                    <button className="btn btn-next" onClick={nextSlide} disabled={!formData.joinYear}>다음</button>
+                                </div>
+                            </div>
+
+                            {/* 슬라이드 5: 전화번호 */}
+                            <div className="slide">
+                                <h2>전화번호를 입력해주세요</h2>
+                                <div className="input-group">
+                                    <label>전화번호 *</label>
+                                    <input 
+                                        type="tel" 
+                                        placeholder="010-1234-5678"
+                                        value={formData.phone}
+                                        onChange={(e) => handleInputChange('phone', e.target.value)}
+                                    />
+                                    <div className="helper-text">예: 010-1234-5678</div>
+                                </div>
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>이전</button>
+                                    <button className="btn btn-next" onClick={nextSlide} disabled={!formData.phone}>다음</button>
+                                </div>
+                            </div>
+
+                            {/* 슬라이드 6: 주소 */}
+                            <div className="slide">
+                                <h2>주소를 입력해주세요</h2>
+                                <div className="input-group">
+                                    <label>주소 (시/동) *</label>
+                                    <input 
+                                        type="text" 
+                                        placeholder="세종시 도담동"
+                                        value={formData.address}
+                                        onChange={(e) => handleInputChange('address', e.target.value)}
+                                    />
+                                    <div className="helper-text">예: 세종시 도담동</div>
+                                </div>
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>이전</button>
+                                    <button className="btn btn-next" onClick={nextSlide} disabled={!formData.address}>다음</button>
+                                </div>
+                            </div>
+
+                            {/* 슬라이드 7: 사진 */}
+                            <div className="slide">
+                                <h2>프로필 사진을 등록해주세요</h2>
+                                <div className="input-group">
+                                    <label>사진 (1장) *</label>
+                                    <div className="file-input-wrapper">
+                                        <input 
+                                            type="file" 
+                                            id="photo"
+                                            accept="image/*"
+                                            onChange={handlePhotoChange}
+                                        />
+                                        <label htmlFor="photo" className="file-input-label">
+                                            📷 사진 선택하기
+                                        </label>
+                                    </div>
+                                    {formData.photo && (
+                                        <div className="file-preview">
+                                            <img src={formData.photo} alt="프로필" />
+                                        </div>
+                                    )}
+                                    <div className="helper-text">얼굴이 잘 보이는 사진을 선택해주세요 (최대 5MB)</div>
+                                </div>
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>이전</button>
+                                    <button className="btn btn-next" onClick={nextSlide} disabled={!formData.photo}>다음</button>
+                                </div>
+                            </div>
+
+                            {/* 슬라이드 8: 직장 */}
+                            <div className="slide">
+                                <h2>직장 정보를 입력해주세요</h2>
+                                <div className="input-group">
+                                    <label>직장 (도시/직장명)</label>
+                                    <input 
+                                        type="text" 
+                                        placeholder="세종시/교육부"
+                                        value={formData.workplace}
+                                        onChange={(e) => handleInputChange('workplace', e.target.value)}
+                                    />
+                                    <div className="helper-text">예: 세종시/교육부 (선택사항)</div>
+                                </div>
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>이전</button>
+                                    <button className="btn btn-next" onClick={nextSlide}>다음</button>
+                                </div>
+                            </div>
+
+                            {/* 슬라이드 9: 종교 */}
+                            <div className="slide">
+                                <h2>종교를 선택해주세요</h2>
+                                <div className="input-group">
+                                    <label>종교</label>
+                                    <select 
+                                        value={formData.religion}
+                                        onChange={(e) => handleInputChange('religion', e.target.value)}
+                                    >
+                                        <option value="">선택 안함</option>
+                                        <option value="기독교">기독교</option>
+                                        <option value="천주교">천주교</option>
+                                        <option value="불교">불교</option>
+                                        <option value="원불교">원불교</option>
+                                        <option value="무교">무교</option>
+                                        <option value="기타">기타</option>
+                                    </select>
+                                    <div className="helper-text">선택사항입니다</div>
+                                </div>
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>이전</button>
+                                    <button className="btn btn-next" onClick={nextSlide}>다음</button>
+                                </div>
+                            </div>
+
+                            {/* 슬라이드 10-11: 마라톤 PB 기록 */}
+                            <div className="slide">
+                                <h2>마라톤 PB 기록 (1/2)</h2>
+                                <p className="subtitle">기록이 없는 거리는 비워두세요</p>
+                                <div className="marathon-grid">
+                                    <div className="input-group">
+                                        <label>1km</label>
+                                        <input 
+                                            type="text" 
+                                            placeholder="03:30"
+                                            value={formData.marathon['1k']}
+                                            onChange={(e) => handleMarathonChange('1k', e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="input-group">
+                                        <label>3km</label>
+                                        <input 
+                                            type="text" 
+                                            placeholder="11:30"
+                                            value={formData.marathon['3k']}
+                                            onChange={(e) => handleMarathonChange('3k', e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="input-group">
+                                        <label>5km</label>
+                                        <input 
+                                            type="text" 
+                                            placeholder="20:00"
+                                            value={formData.marathon['5k']}
+                                            onChange={(e) => handleMarathonChange('5k', e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="input-group">
+                                        <label>10km</label>
+                                        <input 
+                                            type="text" 
+                                            placeholder="42:00"
+                                            value={formData.marathon['10k']}
+                                            onChange={(e) => handleMarathonChange('10k', e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+                                <div className="helper-text">형식: 분:초 (예: 20:30)</div>
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>이전</button>
+                                    <button className="btn btn-next" onClick={nextSlide}>다음</button>
+                                </div>
+                            </div>
+
+                            <div className="slide">
+                                <h2>마라톤 PB 기록 (2/2)</h2>
+                                <p className="subtitle">기록이 없는 거리는 비워두세요</p>
+                                <div className="input-group">
+                                    <label>하프 마라톤 (21.0975km)</label>
+                                    <input 
+                                        type="text" 
+                                        placeholder="1:30:00"
+                                        value={formData.marathon.half}
+                                        onChange={(e) => handleMarathonChange('half', e.target.value)}
+                                    />
+                                    <div className="helper-text">형식: 시:분:초 (예: 1:30:00)</div>
+                                </div>
+                                <div className="input-group">
+                                    <label>풀 마라톤 (42.195km)</label>
+                                    <input 
+                                        type="text" 
+                                        placeholder="3:30:00"
+                                        value={formData.marathon.full}
+                                        onChange={(e) => handleMarathonChange('full', e.target.value)}
+                                    />
+                                    <div className="helper-text">형식: 시:분:초 (예: 3:30:00)</div>
+                                </div>
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>이전</button>
+                                    <button className="btn btn-next" onClick={nextSlide}>다음</button>
+                                </div>
+                            </div>
+
+                            {/* 슬라이드 12: SRT 봉사기록 */}
+                            <div className="slide">
+                                <h2>SRT 봉사기록</h2>
+                                <p className="subtitle">여러 개의 봉사기록을 추가할 수 있습니다</p>
+                                <div className="srt-records">
+                                    {formData.srtRecords.map((record, index) => (
+                                        <div key={index} className="srt-record-item">
+                                            <div className="input-group">
+                                                <label>년도</label>
+                                                <input 
+                                                    type="number" 
+                                                    placeholder="2023"
+                                                    value={record.year}
+                                                    onChange={(e) => handleSRTRecordChange(index, 'year', e.target.value)}
+                                                />
+                                            </div>
+                                            <div className="input-group">
+                                                <label>기수</label>
+                                                <input 
+                                                    type="text" 
+                                                    placeholder="1기"
+                                                    value={record.period}
+                                                    onChange={(e) => handleSRTRecordChange(index, 'period', e.target.value)}
+                                                />
+                                            </div>
+                                            <div className="input-group">
+                                                <label>직책명</label>
+                                                <input 
+                                                    type="text" 
+                                                    placeholder="대장"
+                                                    value={record.position}
+                                                    onChange={(e) => handleSRTRecordChange(index, 'position', e.target.value)}
+                                                />
+                                            </div>
+                                            {formData.srtRecords.length > 1 && (
+                                                <button 
+                                                    className="remove-record-btn"
+                                                    onClick={() => removeSRTRecord(index)}
+                                                >
+                                                    삭제
+                                                </button>
+                                            )}
+                                        </div>
+                                    ))}
+                                    <button className="add-record-btn" onClick={addSRTRecord}>
+                                        + 봉사기록 추가
+                                    </button>
+                                </div>
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>이전</button>
+                                    <button className="btn btn-next" onClick={nextSlide}>다음</button>
+                                </div>
+                            </div>
+
+                            {/* 슬라이드 13: SRT 베프 */}
+                            <div className="slide">
+                                <h2>SRT 베스트 프렌즈</h2>
+                                <p className="subtitle">가장 친한 팀원 5명의 이름을 입력해주세요</p>
+                                {formData.srtBestFriends.map((friend, index) => (
+                                    <div key={index} className="input-group">
+                                        <label>베프 {index + 1}</label>
+                                        <input 
+                                            type="text" 
+                                            placeholder={`${index + 1}번째 친구 이름`}
+                                            value={friend}
+                                            onChange={(e) => handleBestFriendChange(index, e.target.value)}
+                                        />
+                                    </div>
+                                ))}
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>이전</button>
+                                    <button className="btn btn-next" onClick={nextSlide}>다음</button>
+                                </div>
+                            </div>
+
+                            {/* 슬라이드 14: 확인 및 제출 */}
+                            <div className="slide success-screen">
+                                <div className="logo">📋</div>
+                                <h1>정보 확인</h1>
+                                <p className="subtitle">입력하신 정보를 확인해주세요</p>
+                                
+                                <div className="data-summary">
+                                    <div className="data-item">
+                                        <div className="data-label">이름</div>
+                                        <div className="data-value">{formData.name}</div>
+                                    </div>
+                                    <div className="data-item">
+                                        <div className="data-label">생년월일</div>
+                                        <div className="data-value">{formData.birthYear}년 {formData.birthday}</div>
+                                    </div>
+                                    <div className="data-item">
+                                        <div className="data-label">가입년도</div>
+                                        <div className="data-value">{formData.joinYear}년</div>
+                                    </div>
+                                    <div className="data-item">
+                                        <div className="data-label">전화번호</div>
+                                        <div className="data-value">{formData.phone}</div>
+                                    </div>
+                                    <div className="data-item">
+                                        <div className="data-label">주소</div>
+                                        <div className="data-value">{formData.address}</div>
+                                    </div>
+                                    {formData.workplace && (
+                                        <div className="data-item">
+                                            <div className="data-label">직장</div>
+                                            <div className="data-value">{formData.workplace}</div>
+                                        </div>
+                                    )}
+                                    {formData.religion && (
+                                        <div className="data-item">
+                                            <div className="data-label">종교</div>
+                                            <div className="data-value">{formData.religion}</div>
+                                        </div>
+                                    )}
+                                    <div className="data-item">
+                                        <div className="data-label">마라톤 PB</div>
+                                        <div className="data-value">
+                                            {Object.entries(formData.marathon)
+                                                .filter(([_, value]) => value)
+                                                .map(([key, value]) => `${key}: ${value}`)
+                                                .join(', ') || '기록 없음'}
+                                        </div>
+                                    </div>
+                                    <div className="data-item">
+                                        <div className="data-label">SRT 봉사기록</div>
+                                        <div className="data-value">
+                                            {formData.srtRecords.filter(r => r.year).map((r, i) => 
+                                                `${r.year}년 ${r.period} ${r.position}`
+                                            ).join(', ') || '없음'}
+                                        </div>
+                                    </div>
+                                    <div className="data-item">
+                                        <div className="data-label">SRT 베프</div>
+                                        <div className="data-value">
+                                            {formData.srtBestFriends.filter(f => f).join(', ') || '없음'}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="nav-buttons">
+                                    <button className="btn btn-back" onClick={prevSlide}>수정하기</button>
+                                    <button className="btn btn-next" onClick={handleSubmit}>Firebase에 저장</button>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
